@@ -1,0 +1,8 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pyHanko==0.26.0
+pyhanko-certvalidator==0.26.8
+celery==5.4.0
+redis==5.2.1
+psycopg[binary]==3.2.4
+pydantic==2.10.4

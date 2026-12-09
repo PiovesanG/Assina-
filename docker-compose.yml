@@ -1,0 +1,74 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: certsign-a1-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      VAULT_MASTER_KEY: ${VAULT_MASTER_KEY:?Defina VAULT_MASTER_KEY com no minimo 32 caracteres}
+      SESSION_SECRET: ${SESSION_SECRET:?Defina SESSION_SECRET com no minimo 32 caracteres}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
+      DATABASE_URL: postgresql://certsign:${POSTGRES_PASSWORD:-change_me_in_env}@postgres:5432/certsign
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - certsign_data:/app/server_data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: certsign-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: certsign
+      POSTGRES_USER: certsign
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_env}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U certsign"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: certsign-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Servico opcional Python/FastAPI + pyHanko para TSA (Carimbo do Tempo RFC 3161) e PAdES-B-LT/LTV
+  pyhanko-signer:
+    image: python:3.12-slim
+    container_name: certsign-pyhanko
+    working_dir: /srv/signer
+    volumes:
+      - ./deploy/backend-python:/srv/signer:ro
+    command: >
+      sh -c "pip install --no-cache-dir -r requirements.txt &&
+             uvicorn main:app --host 0.0.0.0 --port 8000"
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql://certsign:${POSTGRES_PASSWORD:-change_me_in_env}@postgres:5432/certsign
+    ports:
+      - "8000:8000"
+    profiles:
+      - pyhanko
+
+volumes:
+  certsign_data:
+  pg_data:
+  redis_data:

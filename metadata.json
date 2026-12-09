@@ -1,0 +1,6 @@
+{
+  "name": "Assinaê — Assinatura Digital de PDF",
+  "description": "Plataforma profissional de assinatura digital PAdES para documentos PDF com certificados ICP-Brasil A1 (.PFX / .P12), suporte a assinatura em lote, posicionamento visual e cofre criptográfico.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

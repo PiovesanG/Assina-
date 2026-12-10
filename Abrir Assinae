@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+echo "============================================"
+echo "  Assinaê — Assinatura Digital de PDF (A1)"
+echo "============================================"
+echo ""
+
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+  echo "[Erro] Node.js e npm são obrigatórios para executar o Assinaê localmente."
+  echo "Baixe a versão LTS em: https://nodejs.org/"
+  exit 1
+fi
+
+if [ ! -d "node_modules" ]; then
+  echo "[1/3] Instalando dependências do projeto..."
+  npm install
+else
+  echo "[1/3] Dependências já instaladas."
+fi
+
+if [ ! -f ".env" ] && [ -f ".env.example" ]; then
+  cp ".env.example" ".env"
+fi
+
+echo "[2/3] Preparando abertura do navegador em http://localhost:3000 ..."
+(
+  node -e '
+    const http = require("node:http");
+    let attempts = 0;
+    const timer = setInterval(() => {
+      attempts++;
+      const req = http.get("http://127.0.0.1:3000/", (res) => {
+        res.resume();
+        clearInterval(timer);
+        process.exit(0);
+      });
+      req.on("error", () => {
+        if (attempts > 60) {
+          clearInterval(timer);
+          process.exit(1);
+        }
+      });
+    }, 500);
+  ' && (
+    if command -v xdg-open >/dev/null 2>&1; then
+      xdg-open "http://localhost:3000" >/dev/null 2>&1 || true
+    elif command -v open >/dev/null 2>&1; then
+      open "http://localhost:3000" >/dev/null 2>&1 || true
+    fi
+  )
+) &
+
+echo "[3/3] Iniciando servidor local do Assinaê na porta 3000..."
+echo "      Pressione Ctrl+C para encerrar."
+echo ""
+exec npm run dev

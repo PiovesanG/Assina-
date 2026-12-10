@@ -32,10 +32,14 @@ if not exist "node_modules" (
   echo [1/3] Instalando dependências do projeto...
   call npm install
   if errorlevel 1 (
-    echo.
-    echo [Erro] Falha ao instalar dependências.
-    pause
-    exit /b 1
+    echo [Aviso] Tentando instalação compatível (--legacy-peer-deps)...
+    call npm install --legacy-peer-deps
+    if errorlevel 1 (
+      echo.
+      echo [Erro] Falha ao instalar dependências.
+      pause
+      exit /b 1
+    )
   )
 ) else (
   echo [1/3] Dependências já instaladas.
